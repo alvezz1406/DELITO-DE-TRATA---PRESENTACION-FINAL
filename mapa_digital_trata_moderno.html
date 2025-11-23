@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Mapa digital – Trata de personas (versión moderna)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    :root {
+      --bg: #020617;
+      --accent: #6366f1;
+      --accent-soft: rgba(99,102,241,0.18);
+      --accent-secondary: #22c55e;
+      --text-main: #f9fafb;
+      --text-muted: #9ca3af;
+      --border: rgba(148,163,184,0.55);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #020617 0, #020617 55%, #000 100%);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+      padding: 14px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 1100px;
+      background:
+        radial-gradient(circle at 0% 0%, rgba(56,189,248,0.10), transparent 60%),
+        radial-gradient(circle at 100% 100%, rgba(52,211,153,0.12), transparent 60%),
+        linear-gradient(135deg, #020617, #020617);
+      border-radius: 28px;
+      border: 1px solid rgba(148,163,184,0.6);
+      box-shadow: 0 26px 60px rgba(0,0,0,0.9);
+      padding: 20px 22px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .app::before {
+      content: "";
+      position: absolute;
+      width: 520px;
+      height: 520px;
+      background: radial-gradient(circle at center, rgba(129,140,248,0.35), transparent 65%);
+      top: -200px;
+      right: -160px;
+      opacity: 0.7;
+      pointer-events: none;
+      filter: blur(4px);
+      mix-blend-mode: screen;
+    }
+
+    .app::after {
+      content: "";
+      position: absolute;
+      width: 420px;
+      height: 420px;
+      background: radial-gradient(circle at center, rgba(34,197,94,0.24), transparent 65%);
+      bottom: -200px;
+      left: -160px;
+      opacity: 0.7;
+      pointer-events: none;
+      filter: blur(4px);
+      mix-blend-mode: screen;
+    }
+
+    header {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(148,163,184,0.35);
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .brand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(148,163,184,0.7);
+      background: rgba(15,23,42,0.9);
+      font-size: 0.8rem;
+      color: #e5e7eb;
+    }
+
+    .brand-pill span.icon {
+      font-size: 1.05rem;
+    }
+
+    .brand-pill span.text {
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+
+    header h1 {
+      font-size: clamp(1.6rem, 3vw, 2rem);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    header h1 span.topic {
+      color: #a5b4fc;
+    }
+
+    header h1 span.badge {
+      font-size: .76rem;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(52,211,153,0.7);
+      background: rgba(16,185,129,0.12);
+      color: #bbf7d0;
+      font-weight: 600;
+    }
+
+    header p {
+      font-size: .85rem;
+      color: var(--text-muted);
+      max-width: 780px;
+      line-height: 1.5;
+    }
+
+    /* Cuadro de flujo */
+    .flow-wrapper {
+      margin-top: 4px;
+      background:
+        radial-gradient(circle at 0% 0%, rgba(56,189,248,0.16), transparent 60%),
+        radial-gradient(circle at 100% 100%, rgba(52,211,153,0.14), transparent 60%),
+        linear-gradient(135deg, #020617, #020617);
+      border-radius: 18px;
+      border: 1px solid rgba(148,163,184,0.7);
+      padding: 9px 12px;
+      box-shadow: 0 10px 28px rgba(15,23,42,0.9);
+    }
+
+    .flow-title {
+      font-size: .78rem;
+      text-transform: uppercase;
+      letter-spacing: .15em;
+      color: #e5e7eb;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      align-items: baseline;
+    }
+
+    .flow-title span.hint {
+      font-size: .76rem;
+      text-transform: none;
+      letter-spacing: 0;
+      color: var(--text-muted);
+    }
+
+    .flow-diagram {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .flow-step {
+      border-radius: 999px;
+      border: 1px solid rgba(148,163,184,0.9);
+      background: linear-gradient(135deg, rgba(15,23,42,0.96), rgba(15,23,42,0.98));
+      color: #e5e7eb;
+      font-size: .8rem;
+      padding: 6px 11px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: background .16s ease-out, border-color .16s ease-out,
+                  transform .14s ease-out, box-shadow .14s ease-out, color .16s ease-out;
+      white-space: nowrap;
+      backdrop-filter: blur(6px);
+    }
+
+    .flow-step span.index-pill {
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: .72rem;
+      font-weight: 600;
+      background: radial-gradient(circle at 30% 30%, #e5e7eb, #111827);
+      color: #020617;
+    }
+
+    .flow-step.active {
+      background: linear-gradient(135deg, rgba(37,99,235,0.3), rgba(56,189,248,0.24));
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(129,140,248,0.9);
+      transform: translateY(-1px);
+      color: #e0e7ff;
+    }
+
+    .flow-step.active span.index-pill {
+      background: radial-gradient(circle at 20% 0, #eef2ff, #312e81);
+      color: #e5e7eb;
+    }
+
+    .arrow {
+      font-size: .9rem;
+      color: var(--text-muted);
+    }
+
+    .hidden { display: none; }
+
+    /* Diapositiva */
+    .slide-wrapper {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+      margin-top: 10px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .slide {
+      width: 100%;
+      background:
+        radial-gradient(circle at 0% 0%, rgba(56,189,248,0.18), transparent 65%),
+        radial-gradient(circle at 100% 100%, rgba(129,140,248,0.22), transparent 65%),
+        linear-gradient(135deg, #020617, #020617);
+      border-radius: 24px;
+      border: 1px solid var(--border);
+      padding: 20px 22px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.95);
+      position: relative;
+      overflow: hidden;
+      max-width: 900px;
+      margin: 0 auto;
+      animation: fadeInUp 0.25s ease-out;
+    }
+
+    .slide-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      font-size: .8rem;
+      color: var(--text-muted);
+      z-index: 2;
+    }
+
+    .pill {
+      font-size: .78rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(129,140,248,0.8);
+      background: linear-gradient(135deg, rgba(15,23,42,0.98), rgba(15,23,42,0.98));
+      color: #e5e7eb;
+      backdrop-filter: blur(10px);
+    }
+
+    .pill span.dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--accent-secondary);
+    }
+
+    /* Barra decorativa tipo moderna */
+    .decor-bar {
+      position: relative;
+      width: 120%;
+      margin: 4px -10% 14px -10%;
+      height: 24px;
+      background:
+        linear-gradient(90deg,
+          transparent 0%,
+          rgba(148,163,184,0.35) 14%,
+          rgba(99,102,241,0.85) 52%,
+          rgba(148,163,184,0.35) 88%,
+          transparent 100%);
+      opacity: 0.95;
+    }
+
+    .decor-bar::before,
+    .decor-bar::after {
+      content: "";
+      position: absolute;
+      top: 7px;
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(148,163,184,0.7);
+      background: radial-gradient(circle at 30% 30%, #e5e7eb, #111827);
+    }
+
+    .decor-bar::before { left: 10%; }
+    .decor-bar::after { right: 10%; }
+
+    .slide-main {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    #station-title {
+      font-size: 2.1rem;
+      font-weight: 800;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      text-align: center;
+      margin-top: 2px;
+      margin-bottom: 4px;
+      z-index: 2;
+    }
+
+    .law-icon {
+      font-size: 3.1rem;
+      text-align: center;
+      margin-top: 0;
+      margin-bottom: 4px;
+      opacity: 0.96;
+    }
+
+    #station-tagline {
+      font-size: .96rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      text-align: left;
+    }
+
+    #station-summary {
+      font-size: .96rem;
+      line-height: 1.6;
+      margin-bottom: 4px;
+    }
+
+    #station-points {
+      margin-left: 20px;
+      display: grid;
+      gap: 4px;
+      font-size: .9rem;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    #station-points li::marker {
+      color: var(--accent);
+    }
+
+    .nav-bottom {
+      margin-top: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: .78rem;
+      color: var(--text-muted);
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .nav-buttons {
+      display: flex;
+      gap: 6px;
+    }
+
+    .nav-btn {
+      border-radius: 999px;
+      border: 1px solid rgba(148,163,184,0.9);
+      background: linear-gradient(135deg, #020617, #020617);
+      color: #e5e7eb;
+      font-size: .78rem;
+      padding: 4px 11px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: background .15s ease-out, border-color .15s ease-out,
+                  transform .1s ease-out, box-shadow .1s ease-out;
+      backdrop-filter: blur(8px);
+    }
+
+    .nav-btn:hover {
+      background: linear-gradient(135deg, rgba(37,99,235,0.35), rgba(56,189,248,0.2));
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(129,140,248,0.8);
+    }
+
+    .nav-btn:active {
+      transform: translateY(1px);
+      box-shadow: none;
+    }
+
+    .nav-btn span.arrow { font-size: .8rem; }
+
+    .progress-pill {
+      border-radius: 999px;
+      border: 1px solid rgba(148,163,184,0.65);
+      padding: 3px 9px;
+      font-size: .76rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(15,23,42,0.9);
+      backdrop-filter: blur(8px);
+    }
+
+    .progress-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--accent);
+    }
+
+    /* Portada: mantiene estética pero más moderna */
+    .slide.mode-intro {
+      background:
+        radial-gradient(circle at 10% 0%, rgba(129,140,248,0.5), transparent 60%),
+        radial-gradient(circle at 90% 100%, rgba(56,189,248,0.35), transparent 60%),
+        linear-gradient(135deg, #020617, #020617);
+    }
+
+    .slide.mode-intro #station-title {
+      font-size: clamp(2.4rem, 4.1vw, 3.1rem);
+      letter-spacing: .18em;
+      text-shadow:
+        0 0 32px rgba(15,23,42,1),
+        0 0 60px rgba(15,23,42,0.9);
+      margin-top: 4px;
+      margin-bottom: 4px;
+    }
+
+    .slide.mode-intro #station-summary {
+      max-width: 620px;
+      margin: 0 auto 10px auto;
+      font-size: .98rem;
+      text-align: center;
+    }
+
+    .slide.mode-intro #station-tagline {
+      text-align: center;
+      font-size: .9rem;
+      color: #cbd5f5;
+    }
+
+    .slide.mode-intro #station-points {
+      display: none;
+    }
+
+    /* Animación de cambio de diapositiva */
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @media (max-width: 780px) {
+      .app { padding: 14px 10px 12px; }
+      .slide { padding: 16px 14px 14px; }
+      header p { font-size: .8rem; }
+      .flow-diagram { justify-content: flex-start; }
+      #station-title { font-size: 1.9rem; }
+      .slide.mode-intro #station-title { font-size: 2.1rem; }
+      .decor-bar { width: 130%; margin: 4px -15% 14px -15%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="header-top">
+        <div class="brand-pill">
+          <span class="icon">⚖️</span>
+          <span class="text">Derecho penal</span>
+        </div>
+      </div>
+
+      <h1>
+        Mapa digital · <span class="topic">Trata de personas</span>
+        <span class="badge">Intro + flujo del proceso</span>
+      </h1>
+      <p>
+        Herramienta visual para exponer el delito de trata de personas: primero una introducción general,
+        luego el flujo del proceso (captación, traslado, recepción, explotación e intervención estatal).
+      </p>
+
+      <div class="flow-wrapper hidden" id="flow-wrapper">
+        <div class="flow-title">
+          <span>Flujo del proceso</span>
+          <span class="hint">Cada etapa se desarrolla en una diapositiva propia</span>
+        </div>
+        <div class="flow-diagram" id="flow-container"></div>
+      </div>
+    </header>
+
+    <div class="slide-wrapper">
+      <section class="slide mode-intro" aria-label="Diapositiva seleccionada" id="slide">
+        <div class="slide-header">
+          <div class="pill">
+            <span class="dot"></span>
+            <span id="pill-label">Introducción</span>
+          </div>
+          <span id="station-short-label">Portada</span>
+        </div>
+
+        <div class="decor-bar"></div>
+
+        <div class="slide-main">
+          <h2 id="station-title">DELITO DE TRATA DE PERSONAS</h2>
+          <div class="law-icon" id="law-icon">⚖️</div>
+          <p id="station-tagline">Exposición final · Derecho penal</p>
+          <p id="station-summary">
+            Portada de la presentación. Introduce el eje central: el delito de trata de personas, con foco en su modalidad
+            vinculada a la extracción ilícita de órganos en contexto sanitario.
+          </p>
+          <ul id="station-points"></ul>
+        </div>
+
+        <div class="nav-bottom">
+          <div class="progress-pill">
+            <span class="progress-dot"></span>
+            <span id="progress-label">1 / 7</span>
+          </div>
+          <div class="nav-buttons">
+            <button class="nav-btn" id="prev-btn" type="button">
+              <span class="arrow">←</span> Anterior
+            </button>
+            <button class="nav-btn" id="next-btn" type="button">
+              Siguiente <span class="arrow">→</span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const slides = [
+      {
+        key: "intro-portada",
+        mode: "intro",
+        short: "Portada",
+        pill: "Introducción",
+        title: "DELITO DE TRATA DE PERSONAS",
+        tagline: "Exposición final · Derecho penal",
+        summary:
+          "Portada de la presentación. Introduce el eje central: el delito de trata de personas, con foco en su modalidad vinculada a la extracción ilícita de órganos en contexto sanitario.",
+        points: []
+      },
+      {
+        key: "intro-definicion",
+        mode: "intro",
+        short: "Definición y antecedentes",
+        pill: "Introducción",
+        title: "Trata de personas: del tipo penal al delito de proceso",
+        tagline: "Regulación, antecedentes y estructura del tipo penal.",
+        summary:
+          "La trata de personas está regulada en Argentina por la Ley 26.364, sancionada en 2008, y modificada luego por la Ley 26.842 de 2012, que amplió la protección a las víctimas. Esta normativa se complementa con diversos compromisos internacionales que obligan al Estado a prevenir, sancionar y erradicar la trata.",
+        points: [
+          "Antes de la Ley 26.364, la trata no tenía un desarrollo sistemático en el derecho argentino.",
+          "La regulación estaba fragmentada en figuras como la reducción a servidumbre o la privación ilegítima de la libertad.",
+          "El salto cualitativo se da con la Ley 26.364, que concibe la trata como un delito de proceso, compuesto por distintas etapas.",
+          "El art. 2 define la trata como la captación, transporte, traslado, acogida o recepción de personas con fines de explotación, dentro del país o hacia/desde el extranjero.",
+          "El tipo básico se estructura como: VERBO TÍPICO (estos cinco verbos) + FIN DE EXPLOTACIÓN."
+        ]
+      },
+      {
+        key: "proc-1",
+        mode: "process",
+        processIndex: 1,
+        short: "Captación",
+        pill: "Estación 1 de 5",
+        title: "Estación 1 · Punto de entrada: captación",
+        tagline: "Atracción de la víctima mediante engaño sanitario.",
+        summary:
+          "La captación supone atraer a la víctima aprovechando su vulnerabilidad dentro del sistema de salud. Bajo apariencia de cuidado médico (diagnósticos, estudios, recomendaciones) se inicia el proceso de trata con fines de extracción de órganos.",
+        points: [
+          "El espacio de captación es el hospital o servicio de salud, que genera confianza.",
+          "Se usan falsos diagnósticos, estudios de urgencia e información médica manipulada.",
+          "Se aprovecha la vulnerabilidad: dolor, miedo, desconocimiento sobre procedimientos clínicos.",
+          "El consentimiento es jurídicamente irrelevante cuando está viciado por engaño o abuso de vulnerabilidad (art. 4 Ley 26.364)."
+        ]
+      },
+      {
+        key: "proc-2",
+        mode: "process",
+        processIndex: 2,
+        short: "Traslado",
+        pill: "Estación 2 de 5",
+        title: "Estación 2 · Del hospital al laberinto: traslado",
+        tagline: "Desarraigo y separación de la víctima de su entorno.",
+        summary:
+          "El traslado es el segundo eslabón del proceso: sacar a la víctima de un lugar a otro para facilitar la explotación. No requiere cambiar de ciudad; puede ser un movimiento interno y silencioso dentro del mismo hospital.",
+        points: [
+          "El personal conduce a la víctima por pasillos internos y zonas restringidas.",
+          "La separación del acompañante es clave: la persona queda sola y más vulnerable.",
+          "Puede haber administración de medicación para calmar o sedar levemente.",
+          "El traslado, aun intra-hospitalario, configura uno de los verbos típicos del art. 2 y forma parte de la consumación del delito."
+        ]
+      },
+      {
+        key: "proc-3",
+        mode: "process",
+        processIndex: 3,
+        short: "Recepción",
+        pill: "Estación 3 de 5",
+        title: "Estación 3 · Zona de control: recepción y acogida",
+        tagline: "Ingreso a la estructura organizada de la red.",
+        summary:
+          "La recepción es el momento en que la víctima es alojada o ingresada en el lugar donde la red ejerce control total. En trata de órganos, suele tratarse de espacios que parecen legítimos pero esconden irregularidades sanitarias y administrativas.",
+        points: [
+          "La víctima es recibida en salas, quirófanos o sectores donde cambia el trato: se vuelve frío y mecánico.",
+          "Se retiene documentación y se colocan identificaciones o registros falsos.",
+          "Aparecen quirófanos no habilitados, historias clínicas falsificadas y personal no matriculado.",
+          "Se evidencian agravantes: pluralidad de autores, participación de profesionales y uso de instalaciones médicas (arts. 10 a 12 Ley 26.364)."
+        ]
+      },
+      {
+        key: "proc-4",
+        mode: "process",
+        processIndex: 4,
+        short: "Explotación",
+        pill: "Estación 4 de 5",
+        title: "Estación 4 · Núcleo del daño: explotación (extracción de órganos)",
+        tagline: "Centro del delito: obtención del órgano para beneficio económico.",
+        summary:
+          "La explotación en trata de órganos se concreta cuando, bajo engaño o coacción, se extrae un órgano de la víctima para incorporarlo al mercado clandestino. El cuerpo de la persona se convierte en medio para obtener un lucro.",
+        points: [
+          "Se mantiene a la víctima sedada o desinformada sobre el verdadero procedimiento.",
+          "La extracción se realiza sin cumplir requisitos legales ni protocolos de trasplante.",
+          "Se aprovechan la pobreza, la desesperación o el desconocimiento para justificar la intervención.",
+          "El fin de explotación es lo que convierte a estos actos médicos en delito de trata de personas."
+        ]
+      },
+      {
+        key: "proc-5",
+        mode: "process",
+        processIndex: 5,
+        short: "Intervención estatal",
+        pill: "Estación 5 de 5",
+        title: "Estación 5 · Respuesta estatal y reparación",
+        tagline: "Respuesta penal y acompañamiento a la víctima.",
+        summary:
+          "En esta fase intervienen las agencias estatales especializadas y se pone en marcha el proceso de investigación, rescate y reparación. La trata es un delito de acción pública: el Estado debe actuar aun sin denuncia.",
+        points: [
+          "Participan PROTEX, INCUCAI, fuerzas federales, Interpol (si hay tráfico internacional) y programas de rescate.",
+          "La investigación incluye revisión de cámaras, peritajes médicos, análisis de historias clínicas y allanamiento de clínicas clandestinas.",
+          "Se busca desarticular la red e identificar a todos los responsables, incluyendo profesionales de la salud involucrados.",
+          "La reparación a la víctima combina restitución, compensación, rehabilitación y garantías de no repetición."
+        ]
+      }
+    ];
+
+    const flowWrapper = document.getElementById("flow-wrapper");
+    const flowContainer = document.getElementById("flow-container");
+    const pillLabel = document.getElementById("pill-label");
+    const shortLabelEl = document.getElementById("station-short-label");
+    const titleEl = document.getElementById("station-title");
+    const taglineEl = document.getElementById("station-tagline");
+    const summaryEl = document.getElementById("station-summary");
+    const pointsEl = document.getElementById("station-points");
+    const prevBtn = document.getElementById("prev-btn");
+    const nextBtn = document.getElementById("next-btn");
+    const slideSection = document.getElementById("slide");
+    const lawIconEl = document.getElementById("law-icon");
+    const progressLabel = document.getElementById("progress-label");
+
+    const processSlides = slides.filter(s => s.mode === "process");
+
+    function renderFlow() {
+      processSlides.forEach((st, idx) => {
+        const slideIndex = slides.findIndex(s => s.key === st.key);
+        const stepBtn = document.createElement("button");
+        stepBtn.type = "button";
+        stepBtn.className = "flow-step";
+        stepBtn.setAttribute("data-slide-index", slideIndex);
+        stepBtn.innerHTML = `
+          <span class="index-pill">${st.processIndex}</span>
+          <span class="label">${st.short}</span>
+        `;
+        stepBtn.addEventListener("click", () => selectSlide(slideIndex));
+        flowContainer.appendChild(stepBtn);
+
+        if (idx < processSlides.length - 1) {
+          const arrow = document.createElement("span");
+          arrow.className = "arrow";
+          arrow.textContent = "➔";
+          flowContainer.appendChild(arrow);
+        }
+      });
+    }
+
+    function ensureDecorBar() {
+      let bar = slideSection.querySelector(".decor-bar");
+      if (!bar) {
+        const header = slideSection.querySelector(".slide-header");
+        bar = document.createElement("div");
+        bar.className = "decor-bar";
+        header.insertAdjacentElement("afterend", bar);
+      }
+    }
+
+    function selectSlide(index) {
+      const slide = slides[index];
+
+      // mostrar/ocultar cuadro de flujo
+      if (index >= 2) {
+        flowWrapper.classList.remove("hidden");
+      } else {
+        flowWrapper.classList.add("hidden");
+      }
+
+      // estado activo del flujo
+      document.querySelectorAll(".flow-step").forEach(btn => btn.classList.remove("active"));
+      if (slide.mode === "process") {
+        const activeBtn = document.querySelector('.flow-step[data-slide-index="' + index + '"]');
+        if (activeBtn) activeBtn.classList.add("active");
+      }
+
+      pillLabel.textContent = slide.pill;
+      shortLabelEl.textContent = slide.short || ("Diapositiva " + (index + 1));
+      titleEl.textContent = slide.title;
+      taglineEl.textContent = slide.tagline || "";
+      summaryEl.textContent = slide.summary || "";
+
+      pointsEl.innerHTML = "";
+      (slide.points || []).forEach(p => {
+        const li = document.createElement("li");
+        li.textContent = p;
+        pointsEl.appendChild(li);
+      });
+
+      // portada con balanza
+      if (slide.key === "intro-portada") {
+        lawIconEl.style.display = "block";
+        slideSection.classList.add("mode-intro");
+      } else {
+        lawIconEl.style.display = "none";
+        slideSection.classList.remove("mode-intro");
+      }
+
+      ensureDecorBar();
+
+      prevBtn.disabled = index === 0;
+      nextBtn.disabled = index === slides.length - 1;
+
+      // actualizar progreso
+      if (progressLabel) {
+        progressLabel.textContent = (index + 1) + " / " + slides.length;
+      }
+
+      // reiniciar animación moderna al cambiar
+      slideSection.style.animation = "none";
+      // forzar reflow
+      void slideSection.offsetWidth;
+      slideSection.style.animation = "fadeInUp 0.25s ease-out";
+
+      slideSection.dataset.currentIndex = String(index);
+    }
+
+    function goRelative(step) {
+      const currentIndex = parseInt(slideSection.dataset.currentIndex || "0", 10);
+      let nextIndex = currentIndex + step;
+      if (nextIndex < 0) nextIndex = 0;
+      if (nextIndex >= slides.length) nextIndex = slides.length - 1;
+      selectSlide(nextIndex);
+    }
+
+    prevBtn.addEventListener("click", () => goRelative(-1));
+    nextBtn.addEventListener("click", () => goRelative(1));
+
+    renderFlow();
+    selectSlide(0);
+  </script>
+</body>
+</html>
